@@ -141,6 +141,26 @@ subtest 'no key' => sub {
 	is $obj->to_str_unsafe, 'abcdef', 'the original still works';
 	};
 
+subtest 'Storable' => sub {
+	require Storable;
+	my $obj = $class->new('abcdef');
+
+	my $frozen = Storable::freeze($obj);
+	like $frozen, qr/<redacted data>/, 'freeze stores the placeholder';
+	unlike $frozen, qr/abcdef/, 'secret does not show up in the frozen string';
+
+	my %restore = (
+		'thaw'   => sub { Storable::thaw($frozen) },
+		'dclone' => sub { Storable::dclone($obj) },
+		);
+	foreach my $name ( sort keys %restore ) {
+		ok ! eval { $restore{$name}->(); 1 }, "$name dies";
+		like $@, qr/No STORABLE_thaw defined/, "$name says why";
+		}
+
+	is $obj->to_str_unsafe, 'abcdef', 'the original still works';
+	};
+
 subtest 'trailing NULs' => sub {
 	foreach my $secret ( "ab\0", "\0\0", "\0ab\0\0" ) {
 		my $label = join ' ', map { sprintf '%02x', ord } split //, $secret;
