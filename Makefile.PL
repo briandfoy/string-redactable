@@ -84,8 +84,12 @@ my %WriteMakefile = (
 		},
 
 	'PREREQ_PM' => {
-		'Carp'   => '0',
-		'Encode' => '0',
+		'Carp'         => '0',
+		'Encode'       => '0',
+		'Tie::Scalar'  => '0',
+		'experimental' => '0',
+		'overload'     => '0',
+		'parent'       => '0',
 		},
 
 	'META_MERGE' => {
@@ -101,7 +105,6 @@ my %WriteMakefile = (
 				},
 			homepage => $github,
 			},
-		extra_modules => [qw()],
 		},
 
 	'clean' => { FILES => "$dist-*" },
