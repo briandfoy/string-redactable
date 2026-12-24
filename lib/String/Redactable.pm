@@ -96,8 +96,8 @@ not know how to compare its string:
 and C<< <=> >>. Any value that these returned could make a check for the
 wrong password succeed.
 
-=item * Numbers - the numeric value is 0, but arithmetic such as
-C<$string + 5> dies.
+=item * Numbers - always die, such as C<int($string)>, C<$string + 5>, or
+using the object as an array index.
 
 =item * File tests - always false.
 
@@ -133,7 +133,7 @@ it. To turn that off:
 
 use overload
 	q("") => sub { $_[0]->placeholder },
-	'0+'  => sub { 0 },
+	'0+'  => \&_no_number,
 	'bool' => sub { 1 },
 	'-X'  => sub { () },
 
@@ -172,6 +172,10 @@ sub _warn ($message) { warn _at_caller( $message ) }
 sub _no_comparison {
 	@_ = ('<redacted data>') x @_; # one of these might be a typed password
 	die _at_caller( "Can't compare a redactable string. Use to_str_unsafe" );
+	}
+
+sub _no_number {
+	die _at_caller( "Can't use a redactable string as a number. Use to_str_unsafe" );
 	}
 
 =item new( STRING )

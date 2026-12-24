@@ -132,6 +132,31 @@ subtest 'comparisons' => sub {
 		}
 	};
 
+subtest 'numbers' => sub {
+	require Tie::String::Redactable;
+	my $obj = $class->new('4711');
+	tie my $tied, 'Tie::String::Redactable', '4711';
+	my @array = ( 'first', 'second' );
+	my %uses = (
+		'int'         => sub { int $obj },
+		'int tied'    => sub { int $tied },
+		'sprintf'     => sub { sprintf '%d', $obj },
+		'array index' => sub { $array[$obj] },
+		'repeat'      => sub { 'a' x $obj },
+		'range'       => sub { my @range = 1 .. $obj },
+		'no warnings' => sub { no warnings; int $obj },
+		);
+	foreach my $name ( sort keys %uses ) {
+		ok ! eval { $uses{$name}->(); 1 }, "$name dies";
+		like $@, qr/\ACan't use a redactable string as a number\N+redact\.t line \d+\.$/, "$name error says why and where";
+		unlike $@, qr/4711/, "$name error does not show the secret";
+		}
+
+	ok ! eval { my $sum = $obj + 5; 1 }, 'addition dies';
+	unlike $@, qr/4711/, 'addition error does not show the secret';
+	ok $obj ? 1 : 0, 'the object is still true';
+	};
+
 subtest 'no key' => sub {
 	my $obj = $class->new('abcdef');
 	# the same thing that Clone::clone does
