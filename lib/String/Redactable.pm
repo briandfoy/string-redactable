@@ -5,7 +5,6 @@ package String::Redactable;
 use experimental qw(signatures);
 use warnings::register;
 
-use Carp qw(carp);
 use Crypt::URandom ();
 use Encode ();
 
@@ -140,8 +139,17 @@ my $new_key = sub ($length) {
 	Crypt::URandom::urandom( $size );
 	};
 
+# Say where the user's code is, like carp, but never show a backtrace,
+# which can include the secret as an argument.
+sub _warn ($message) {
+	my( $i, $package, $file, $line ) = (0);
+	do { ( $package, $file, $line ) = caller $i++ }
+		while defined $package and $package =~ /\A(?:Tie::)?String::Redactable\z/;
+	warn "$message at $file line $line.\n";
+	}
+
 sub _no_comparison () {
-	carp "Comparing a redactable string is always false. Use to_str_unsafe"
+	_warn "Comparing a redactable string is always false. Use to_str_unsafe"
 		if warnings::enabled();
 	return;
 	}
@@ -157,6 +165,10 @@ it into output where it shouldn't be.
 
 Call this as a class method. If you call it as a function, or on an object,
 this warns and returns the empty list.
+
+STRING and the key must be plain scalars. If either is a reference, an
+object, or a glob, this warns and returns the empty list. That includes
+objects that act like strings, so turn those into strings yourself.
 
 If STRING is undefined or has zero length, this warns and returns the empty
 list.
@@ -178,30 +190,42 @@ returns the empty list.
 sub new ($class, $string, $opts={}) {
 	if( ref $class or ! UNIVERSAL::isa( $class, __PACKAGE__ ) ) {
 		# don't show the value, because it might be the secret
-		carp sprintf "%s::new must be called as a class method", __PACKAGE__;
+		_warn sprintf "%s::new must be called as a class method", __PACKAGE__;
+		return;
+		}
+
+	unless( ref \$string eq 'SCALAR' ) {
+		_warn sprintf "Argument to %s::new is not a plain scalar", __PACKAGE__;
 		return;
 		}
 
 	unless( length $string ) {
-		carp sprintf "Argument to %s::new is zero length", __PACKAGE__;
+		_warn sprintf "Argument to %s::new is zero length", __PACKAGE__;
 		return;
 		}
 
 	unless( ref $opts eq 'HASH' ) {
 		# don't show the value, because it might be a secret
-		carp sprintf "Second argument to %s::new is not a hash reference", __PACKAGE__;
+		_warn sprintf "Second argument to %s::new is not a hash reference", __PACKAGE__;
 		return;
 		}
 
-	carp sprintf "Argument to %s::new has surrogates, which will be replaced", __PACKAGE__
+	_warn sprintf "Argument to %s::new has surrogates, which will be replaced", __PACKAGE__
 		if $string =~ /[\x{D800}-\x{DFFF}]/;
 
 	my $encoded = Encode::encode( 'UTF-8', $string );
+	my $key = $opts->{'key'} // $new_key->( length $encoded );
+
+	unless( ref \$key eq 'SCALAR' ) {
+		_warn sprintf "Key for %s::new is not a plain scalar", __PACKAGE__;
+		return;
+		}
+
 	# the key must be a string, or ^ does a numeric XOR
-	my $key = '' . ( $opts->{'key'} // $new_key->( length $encoded ) );
+	$key = "$key";
 
 	if( length $key < length $encoded ) {
-		carp sprintf "Key for %s::new is shorter than the encoded string", __PACKAGE__;
+		_warn sprintf "Key for %s::new is shorter than the encoded string", __PACKAGE__;
 		return;
 		}
 
@@ -223,8 +247,7 @@ The value that is substituted for the actual string.
 =cut
 
 sub placeholder ( $class ) {
-	state $rc = require Carp;
-	Carp::carp(
+	_warn(
 		"Possible unintended interpolation of a redactable string",
 		) if warnings::enabled();
 	'<redacted data>'
@@ -259,7 +282,7 @@ this warns and returns nothing. See L</Notes on serializers>.
 
 sub to_str_unsafe ($self) {
 	unless( exists $keys{overload::StrVal($self)} ) {
-		carp "No key for this redactable string. Was it cloned or used in another thread?";
+		_warn "No key for this redactable string. Was it cloned or used in another thread?";
 		return;
 		}
 

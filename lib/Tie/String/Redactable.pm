@@ -8,7 +8,7 @@ use String::Redactable;
 
 our $VERSION = '1.090';
 
-# warnings::enabled and carp should look at the user's code, not FETCH
+# warnings::enabled should look at the user's code, not FETCH
 our @CARP_NOT = qw(String::Redactable);
 
 sub TIESCALAR ($class, $string) {

@@ -46,6 +46,15 @@ subtest 'short key' => sub {
 	ok ! defined $warnings, 'no warning for a key of the same length';
 	};
 
+subtest 'no backtrace' => sub {
+	local $Carp::Verbose = 1;
+	undef $warnings;
+	$class->new( 'hunter2', { key => 'x' } ); my $line = __LINE__;
+	like $warnings, qr/\AKey for \S+ is shorter/, 'saw warning about the key';
+	like $warnings, qr/multiple\.t line $line\.$/, 'warning names the line that called new';
+	unlike $warnings, qr/hunter2/, 'warning does not show the secret';
+	};
+
 subtest 'options not a hash reference' => sub {
 	foreach my $opts ( 'hunter2', 1234, undef, [ 'hunter2' ] ) {
 		undef $warnings;
@@ -77,6 +86,33 @@ subtest 'not called as a class method' => sub {
 	@Local::Child::ISA = $class;
 	isa_ok my $child = Local::Child->new( 'abcd' ), 'Local::Child';
 	is $child->to_str_unsafe, 'abcd', 'a subclass still works';
+	};
+
+subtest 'not a plain scalar' => sub {
+	{ package Local::Stringy; use overload q("") => sub { 'hunter2' x 3 }, fallback => 1; }
+	my @values = (
+		[ 'redactable object', $class->new( 'hunter2' ) ],
+		[ 'stringy object',    bless {}, 'Local::Stringy' ],
+		[ 'array reference',   [ 'hunter2' ] ],
+		[ 'scalar reference',  \ 'hunter2' ],
+		[ 'glob',              *STDOUT ],
+		);
+	foreach my $value ( @values ) {
+		my( $label, $thing ) = @$value;
+		my %calls = (
+			Argument => sub { $class->new( $thing ) },
+			Key      => sub { $class->new( 'abcd', { key => $thing } ) },
+			);
+		foreach my $name ( sort keys %calls ) {
+			my @warnings;
+			local $SIG{__WARN__} = sub { push @warnings, @_ };
+			my @result = $calls{$name}->();
+			is scalar @result, 0, "$label as $name: new returns the empty list";
+			is scalar @warnings, 1, "$label as $name: one warning";
+			like $warnings[0], qr/\A$name (?:to|for) \S+ is not a plain scalar/, "$label as $name: saw warning";
+			unlike $warnings[0], qr/hunter2|abcd/, "$label as $name: warning does not show the values";
+			}
+		}
 	};
 
 subtest 'numeric key' => sub {
