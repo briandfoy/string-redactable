@@ -57,6 +57,28 @@ subtest 'options not a hash reference' => sub {
 		}
 	};
 
+subtest 'not called as a class method' => sub {
+	my $new = $class->can('new');
+	my @calls = (
+		[ 'function with two arguments',   sub { $new->( 'hunter2', 'abcd' ) } ],
+		[ 'function with three arguments', sub { $new->( 'hunter2', 'abcd', {} ) } ],
+		[ 'undefined class',               sub { $new->( undef, 'abcd' ) } ],
+		[ 'object method',                 sub { $class->new( 'hunter2' )->new( 'abcd' ) } ],
+		);
+	foreach my $call ( @calls ) {
+		my( $label, $code ) = @$call;
+		undef $warnings;
+		my @result = $code->();
+		is scalar @result, 0, "$label: new returns the empty list";
+		like $warnings, qr/\A\S+::new must be called as a class method/, "$label: saw warning";
+		unlike $warnings, qr/hunter2|abcd/, "$label: warning does not show the arguments";
+		}
+
+	@Local::Child::ISA = $class;
+	isa_ok my $child = Local::Child->new( 'abcd' ), 'Local::Child';
+	is $child->to_str_unsafe, 'abcd', 'a subclass still works';
+	};
+
 subtest 'numeric key' => sub {
 	local $^W = 1;
 	undef $warnings;

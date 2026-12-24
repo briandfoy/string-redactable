@@ -155,6 +155,9 @@ This does not mean that the original string can't be recovered in other ways if
 someone wanted to try hard enough, but it keeps you from unintentionally dumping
 it into output where it shouldn't be.
 
+Call this as a class method. If you call it as a function, or on an object,
+this warns and returns the empty list.
+
 If STRING is undefined or has zero length, this warns and returns the empty
 list.
 
@@ -173,6 +176,12 @@ returns the empty list.
 =cut
 
 sub new ($class, $string, $opts={}) {
+	if( ref $class or ! UNIVERSAL::isa( $class, __PACKAGE__ ) ) {
+		# don't show the value, because it might be the secret
+		carp sprintf "%s::new must be called as a class method", __PACKAGE__;
+		return;
+		}
+
 	unless( length $string ) {
 		carp sprintf "Argument to %s::new is zero length", __PACKAGE__;
 		return;
