@@ -158,7 +158,11 @@ it into output where it shouldn't be.
 If STRING is undefined or has zero length, this warns and returns the empty
 list.
 
+If STRING has surrogates (U+D800 to U+DFFF), this warns, because UTF-8 can't
+encode them. C<to_str_unsafe> returns U+FFFD in place of each one.
+
 The optional HASHREF can have a C<key> to use instead of a random one. It
+is always used as a string, even if it's a number, and
 must be at least as long as the UTF-8 encoded STRING. If it's shorter, this
 warns and returns the empty list. A longer key may show up at the end of the
 object's internal string, so don't use a key that is itself a secret.
@@ -171,8 +175,12 @@ sub new ($class, $string, $opts={}) {
 		return;
 		}
 
+	carp sprintf "Argument to %s::new has surrogates, which will be replaced", __PACKAGE__
+		if $string =~ /[\x{D800}-\x{DFFF}]/;
+
 	my $encoded = Encode::encode( 'UTF-8', $string );
-	my $key = $opts->{'key'} // $new_key->( length $encoded );
+	# the key must be a string, or ^ does a numeric XOR
+	my $key = '' . ( $opts->{'key'} // $new_key->( length $encoded ) );
 
 	if( length $key < length $encoded ) {
 		carp sprintf "Key for %s::new is shorter than the encoded string", __PACKAGE__;

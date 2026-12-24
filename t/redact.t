@@ -168,6 +168,18 @@ subtest 'trailing NULs' => sub {
 		}
 	};
 
+subtest 'surrogates' => sub {
+	undef $warnings;
+	my $obj = $class->new( "abc\x{D83D}\x{DC2A}def" );
+	like $warnings, qr/\AArgument to \S+ has surrogates/, 'saw warning about surrogates';
+	unlike $warnings, qr/abc|def/, 'warning does not show the secret';
+	is $obj->to_str_unsafe, "abc\x{FFFD}\x{FFFD}def", 'surrogates are replaced';
+
+	undef $warnings;
+	$class->new( "\x{1F42A}" );
+	ok ! defined $warnings, 'no warning for a character above U+FFFF';
+	};
+
 subtest 'long secrets' => sub {
 	require YAML::XS;
 	# a random key can give a few '#' by chance, but not a run of them

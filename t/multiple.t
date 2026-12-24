@@ -46,4 +46,12 @@ subtest 'short key' => sub {
 	ok ! defined $warnings, 'no warning for a key of the same length';
 	};
 
+subtest 'numeric key' => sub {
+	local $^W = 1;
+	undef $warnings;
+	my $obj = $class->new( 'abcd', { key => 12345678 } );
+	is $obj->to_str_unsafe, 'abcd', 'numeric key roundtrips';
+	ok ! defined $warnings, 'no warning for a numeric key';
+	};
+
 done_testing();
