@@ -68,6 +68,23 @@ subtest 'stack traces from handlers' => sub {
 	is $secret, 'hunter2', 'the caller\'s variable does not change';
 	};
 
+subtest 'not enough random data' => sub {
+	no warnings qw(redefine);
+	my $random;
+	local *Crypt::URandom::urandom = sub { $random };
+	# the last secret has 6 characters, but 7 bytes
+	foreach my $tuple ( [ undef, 'hunter' ], [ '', 'hunter' ], [ 'x' x 5, 'hunter' ], [ 'x' x 6, 'huntér' ] ) {
+		( $random, my $secret ) = @$tuple;
+		my $label = defined $random ? length($random) . ' bytes' : 'undef';
+		ok ! eval { $class->new( $secret ); 1 }, "$label: new dies";
+		like $@, qr/\AThe random key is shorter than the string/, "$label: error says why";
+		unlike $@, qr/hunt/, "$label: error does not show the secret";
+		}
+
+	$random = 'x' x 6;
+	is $class->new( 'hunter' )->to_str_unsafe, 'hunter', 'a key of the same length works';
+	};
+
 subtest 'wrong number of arguments' => sub {
 	my @calls = (
 		[],

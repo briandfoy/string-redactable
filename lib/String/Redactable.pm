@@ -217,6 +217,10 @@ sub new {
 
 	my $encoded = Encode::encode( 'UTF-8', $string );
 	my $key = $new_key->( length $encoded );
+	# XOR leaves anything past the end of the key as plaintext
+	die 'The random key is shorter than the string'
+		if length( $key // '' ) < length $encoded;
+
 	my $hidden = ($encoded ^ $key);
 	my $self = bless \$hidden, $class;
 	{ local $SIG{__WARN__} = sub {}; $keys{overload::StrVal($self)} = [ $key, length $encoded ] };
