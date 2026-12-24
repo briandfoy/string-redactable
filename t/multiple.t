@@ -55,6 +55,32 @@ subtest 'no backtrace' => sub {
 	unlike $warnings, qr/hunter2/, 'warning does not show the secret';
 	};
 
+subtest 'stack traces from handlers' => sub {
+	require Carp;
+	my $trace;
+	local $SIG{__WARN__} = sub { $trace .= Carp::longmess( @_ ) };
+	local $SIG{__DIE__}  = sub { $trace .= Carp::longmess( @_ ) };
+	my %calls = (
+		'short key'      => sub { $class->new( 'hunter2', { key => 'x' } ) },
+		'wide key'       => sub { $class->new( 'hunter2', { key => "\x{1F42A}" x 20 } ) },
+		'surrogate'      => sub { $class->new( "hunter2\x{D800}" ) },
+		'not a hash'     => sub { $class->new( 'abcd', 'hunter2' ) },
+		'extra argument' => sub { $class->new( 'abcd', {}, 'hunter2' ) },
+		'function'       => sub { $class->can('new')->( 'hunter2' ) },
+		);
+	foreach my $name ( sort keys %calls ) {
+		$trace = '';
+		eval { $calls{$name}->() };
+		like $trace, qr/\Q$class\E::new\((?:"\Q$class\E", )?"<redacted data>"(?:, "<redacted data>")*\)/,
+			"$name: the trace has the placeholders";
+		unlike $trace, qr/hunter2/, "$name: the trace does not show the secret";
+		}
+
+	my @arguments = ( 'hunter2', { key => 'k' x 20 } );
+	$class->new( @arguments );
+	is $arguments[0], 'hunter2', 'the caller\'s variable does not change';
+	};
+
 subtest 'options not a hash reference' => sub {
 	foreach my $opts ( 'hunter2', 1234, undef, [ 'hunter2' ] ) {
 		undef $warnings;

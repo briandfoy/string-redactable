@@ -182,15 +182,31 @@ must be at least as long as the UTF-8 encoded STRING. If it's shorter, this
 warns and returns the empty list. A longer key may show up at the end of the
 object's internal string, so don't use a key that is itself a secret.
 
-If there's a second argument that isn't a hash reference, this warns and
-returns the empty list.
+If there's a second argument that isn't a hash reference, or there are
+more than two arguments, this warns and returns the empty list.
 
 =cut
 
-sub new ($class, $string, $opts={}) {
+sub new {
+	# Replace @_ before anything can warn or die. If the program's handler
+	# adds a stack trace, that would show the secret. Assign to all of @_,
+	# because changing an element changes the caller's variable. This can't
+	# have a signature because it uses @_.
+	my $count = @_;
+	my( $class, $string, $opts ) = @_;
+	$opts = {} if $count < 3;
+	@_ = ('<redacted data>') x $count;
+
 	if( ref $class or ! UNIVERSAL::isa( $class, __PACKAGE__ ) ) {
 		# don't show the value, because it might be the secret
 		_warn sprintf "%s::new must be called as a class method", __PACKAGE__;
+		return;
+		}
+
+	$_[0] = $class; # not a secret, so a stack trace can show it
+
+	if( $count > 3 ) {
+		_warn sprintf "Too many arguments to %s::new", __PACKAGE__;
 		return;
 		}
 
