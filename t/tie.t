@@ -112,4 +112,22 @@ subtest 'no secret' => sub {
 		}
 	};
 
+subtest 'wrong number of arguments' => sub {
+	require Carp;
+	my $trace;
+	local $SIG{__DIE__} = sub { $trace = Carp::longmess( @_ ) };
+	my %calls = (
+		'extra string' => sub { tie my $string, $class, 'hunter2', 'abcd' },
+		'extra hash'   => sub { tie my $string, $class, 'hunter2', { key => 'abcd' } },
+		'no string'    => sub { tie my $string, $class },
+		);
+	foreach my $name ( sort keys %calls ) {
+		undef $trace;
+		ok ! eval { $calls{$name}->(); 1 }, "$name: tie dies";
+		like $@, qr/takes exactly one string at \S+tie\.t line \d+\.$/, "$name: error says why and where";
+		like $trace, qr/TIESCALAR\("<redacted data>"/, "$name: the trace has the placeholder";
+		unlike $trace, qr/hunter2|abcd/, "$name: the trace does not show the arguments";
+		}
+	};
+
 done_testing();

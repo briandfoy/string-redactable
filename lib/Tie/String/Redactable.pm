@@ -11,7 +11,16 @@ our $VERSION = '1.090';
 # warnings::enabled should look at the user's code, not FETCH
 our @CARP_NOT = qw(String::Redactable);
 
-sub TIESCALAR ($class, $string) {
+sub TIESCALAR {
+	# Like String::Redactable::new, replace @_ so a stack trace can't
+	# show the secret. This can't have a signature because it uses @_.
+	my $count = @_;
+	my( $class, $string ) = @_;
+	@_ = ('<redacted data>') x $count;
+
+	die sprintf "Tying to %s takes exactly one string at %s line %d.\n", __PACKAGE__, (caller)[1,2]
+		unless $count == 2;
+
 	local $SIG{__WARN__} = sub {};
 	my $self = bless { string => String::Redactable->new($string) }, $class;
 	}
@@ -52,6 +61,9 @@ This is a tied version of L<String::Redactable> that silently ignores
 any new value, and you have to go through the tied object to get to the
 object that allows you to call the method you need. It's unlikely that
 you would inadvertently type out any of that.
+
+Give C<tie> exactly one string. Anything else dies, without showing the
+arguments.
 
 Reading the string gives you the placeholder and warns you about it. To
 turn that off:
