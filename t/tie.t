@@ -85,7 +85,13 @@ subtest 'tie' => sub {
 
 		require JSON;
 		my $data = { password => $tied_scalar };
-		like $warnings, $warnings_re, 'got warning';
+		ok ! defined $warnings, 'no warning for a copy' or diag $warnings;
+
+		is( JSON->new->convert_blessed->encode($data), '{"password":"<redacted data>"}', 'JSON has the placeholder' );
+		undef $warnings;
+		my $message = "password is $data->{password}";
+		like $warnings, $warnings_re, 'got warning for using the copy';
+		unlike $message, $original_re, 'the copy does not have the redactable string';
 		};
 
 	subtest 'unsafe' => sub {
@@ -98,6 +104,41 @@ subtest 'tie' => sub {
 
 		my $obj = tied($tied_scalar);
 		};
+	};
+
+subtest 'comparisons' => sub {
+	tie my $string, $class, 'hunter2';
+	my $copy = $string;
+	my %comparisons = (
+		'eq'          => sub { $string eq 'hunter2' },
+		'ne'          => sub { 'wrong' ne $string },
+		'placeholder' => sub { '<redacted data>' eq $string },
+		'=='          => sub { $string == 1 },
+		'cmp'         => sub { $string cmp 'hunter2' },
+		'itself'      => sub { $string eq $string },
+		'copy'        => sub { $copy eq '<redacted data>' },
+		'no warnings' => sub { no warnings; $string eq 'hunter2' },
+		);
+	foreach my $name ( sort keys %comparisons ) {
+		ok ! eval { $comparisons{$name}->(); 1 }, "$name dies";
+		like $@, qr/\ACan't compare a redactable string\N+tie\.t line \d+\.$/, "$name error says why and where";
+		}
+	};
+
+subtest 'value from reading' => sub {
+	tie my $string, $class, 'hunter2';
+	my $copy = $string;
+	is $$copy, '<redacted data>', 'the object has only the placeholder';
+
+	ok ! eval { $string->to_str_unsafe; 1 }, 'to_str_unsafe on the string dies';
+	like $@, qr/\ACall to_str_unsafe on the tied object\N+tie\.t line \d+\.$/, 'error says what to do';
+	is tied($string)->to_str_unsafe, 'hunter2', 'to_str_unsafe on the tied object works';
+
+	my $warnings;
+	local $SIG{__WARN__} = sub { $warnings = $_[0] };
+	my @result = $parent_class->new( $string );
+	is scalar @result, 0, 'new does not wrap a redacted string';
+	like $warnings, qr/is not a plain scalar/, 'new warns about it';
 	};
 
 subtest 'no secret' => sub {

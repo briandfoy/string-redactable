@@ -31,8 +31,18 @@ sub TIESCALAR {
 	my $self = bless { string => String::Redactable->new($string) }, $class;
 	}
 
+# Reading a tied string gives one of these. It never has the secret, but
+# unlike a plain string, it can die when you compare it.
+package # hide from PAUSE
+	Tie::String::Redactable::Placeholder {
+	our @ISA = qw(String::Redactable);
+	sub to_str_unsafe {
+		die String::Redactable::_at_caller( 'Call to_str_unsafe on the tied object, as in tied($string)->to_str_unsafe' );
+		}
+	}
+
 sub FETCH ($self) {
-	String::Redactable->placeholder;
+	bless \( my $placeholder = '<redacted data>' ), 'Tie::String::Redactable::Placeholder';
 	}
 
 sub STORE {
@@ -74,15 +84,15 @@ you would inadvertently type out any of that.
 Give C<tie> exactly one string. Anything else dies, without showing the
 arguments.
 
-Reading the string gives you the placeholder and warns you about it.
+Using the string gives you the placeholder and warns you about it.
 Assigning to the string does nothing but warn you. To turn those warnings
 off:
 
 	no warnings qw(String::Redactable);
 
-Since you get the placeholder as a plain string, comparisons use the
-placeholder instead of the secret. Call C<to_str_unsafe> before you
-compare anything.
+Reading the string gives you an object that has the placeholder but not
+the secret. Comparing it dies, just like L<String::Redactable/Operators>.
+Call C<to_str_unsafe> on the tied object before you compare anything.
 
 =head2 Methods
 

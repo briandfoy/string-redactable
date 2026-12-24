@@ -99,8 +99,10 @@ foreach my $tuple ( @strings ) {
 
 subtest 'comparisons' => sub {
 	use warnings;
+	require Carp;
 	my $obj = $class->new('1234');
-	# each of these would be true for the actual string
+	my $trace;
+	local $SIG{__DIE__} = sub { $trace = Carp::longmess( @_ ) };
 	my %comparisons = (
 		'==' => sub { $obj == 1234 },
 		'!=' => sub { $obj != 9999 },
@@ -114,17 +116,20 @@ subtest 'comparisons' => sub {
 		'le' => sub { $obj le '1234' },
 		'gt' => sub { $obj gt '0' },
 		'ge' => sub { $obj ge '1234' },
+		'<=>'  => sub { $obj <=> 1234 },
+		'cmp'  => sub { $obj cmp '1234' },
+		'sort' => sub { my @sorted = sort $obj, '1234' },
+		'reversed eq'    => sub { '1234' eq $obj },
+		'itself'         => sub { $obj eq $obj },
+		'with no warnings' => sub { no warnings; $obj eq '1234' },
 		);
 	foreach my $op ( sort keys %comparisons ) {
-		undef $warnings;
-		ok ! $comparisons{$op}->(), "$op is false";
-		like $warnings, qr/\AComparing a redactable string/, "$op warns";
-		unlike $warnings, qr/1234/, "$op warning does not show the secret";
+		undef $trace;
+		ok ! eval { $comparisons{$op}->(); 1 }, "$op dies";
+		like $@, qr/\ACan't compare a redactable string\N+redact\.t line \d+\.$/, "$op error says why and where";
+		like $trace, qr/_no_comparison\("<redacted data>"/, "$op trace has the placeholder";
+		unlike "$@$trace", qr/\b1234\b/, "$op does not show the values";
 		}
-
-	undef $warnings;
-	{ no warnings; my $result = $obj == 1234; }
-	ok ! defined $warnings, 'no warnings turns it off';
 	};
 
 subtest 'no key' => sub {

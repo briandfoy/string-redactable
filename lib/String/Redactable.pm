@@ -92,12 +92,9 @@ not know how to compare its string:
 
 =item * Boolean - always true, even if the string is C<0>.
 
-=item * Comparisons - always false, with a warning. This includes C<ne> and
-C<!=>, so this never dies, even for the wrong password:
-
-	die if $password ne $input;  # WRONG
-
-The sorting operators, C<cmp> and C<< <=> >>, return C<undef> and warn.
+=item * Comparisons - always die, including the sorting operators, C<cmp>
+and C<< <=> >>. Any value that these returned could make a check for the
+wrong password succeed.
 
 =item * Numbers - the numeric value is 0, but arithmetic such as
 C<$string + 5> dies.
@@ -108,8 +105,8 @@ C<$string + 5> dies.
 
 =head2 Warnings
 
-When warnings are enabled, using the object as a string or comparing it
-warns you about it. To turn that off:
+When warnings are enabled, using the object as a string warns you about
+it. To turn that off:
 
 	no warnings qw(String::Redactable);
 
@@ -125,7 +122,7 @@ use overload
 	'bool' => sub { 1 },
 	'-X'  => sub { () },
 
-	map { $_ => sub { _no_comparison() } } qw(
+	map { $_ => \&_no_comparison } qw(
 		<=> cmp
 		== != < <= > >=
 		lt le gt ge eq ne
@@ -147,17 +144,19 @@ my $new_key = sub ($length) {
 
 # Say where the user's code is, like carp, but never show a backtrace,
 # which can include the secret as an argument.
-sub _warn ($message) {
+sub _at_caller ($message) {
 	my( $i, $package, $file, $line ) = (0);
 	do { ( $package, $file, $line ) = caller $i++ }
-		while defined $package and $package =~ /\A(?:Tie::)?String::Redactable\z/;
-	warn "$message at $file line $line.\n";
+		while defined $package and $package =~ /\A(?:Tie::)?String::Redactable(?:::Placeholder)?\z/;
+	"$message at $file line $line.\n";
 	}
 
-sub _no_comparison () {
-	_warn "Comparing a redactable string is always false. Use to_str_unsafe"
-		if warnings::enabled();
-	return;
+sub _warn ($message) { warn _at_caller( $message ) }
+
+# Any return value would be the wrong one for some login check, so die.
+sub _no_comparison {
+	@_ = ('<redacted data>') x @_; # one of these might be a typed password
+	die _at_caller( "Can't compare a redactable string. Use to_str_unsafe" );
 	}
 
 =item new( STRING )
