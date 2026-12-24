@@ -9,7 +9,7 @@ use Carp qw(carp);
 use Crypt::URandom ();
 use Encode ();
 
-our $VERSION = '1.089';
+our $VERSION = '1.090';
 
 =encoding utf8
 
