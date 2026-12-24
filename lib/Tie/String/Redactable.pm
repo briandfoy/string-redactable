@@ -30,6 +30,9 @@ sub FETCH ($self) {
 	}
 
 sub STORE {
+	@_ = ('<redacted data>') x @_; # a stack trace would show the new value
+	String::Redactable::_warn( 'Ignoring assignment to a tied redactable string' )
+		if warnings::enabled( 'String::Redactable' );
 	return;
 	}
 
@@ -57,7 +60,7 @@ Tie::String::Redactable - work even harder to redact a string
 
 =head1 DESCRIPTION
 
-This is a tied version of L<String::Redactable> that silently ignores
+This is a tied version of L<String::Redactable> that ignores
 any new value, and you have to go through the tied object to get to the
 object that allows you to call the method you need. It's unlikely that
 you would inadvertently type out any of that.
@@ -65,8 +68,9 @@ you would inadvertently type out any of that.
 Give C<tie> exactly one string. Anything else dies, without showing the
 arguments.
 
-Reading the string gives you the placeholder and warns you about it. To
-turn that off:
+Reading the string gives you the placeholder and warns you about it.
+Assigning to the string does nothing but warn you. To turn those warnings
+off:
 
 	no warnings qw(String::Redactable);
 

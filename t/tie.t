@@ -112,6 +112,26 @@ subtest 'no secret' => sub {
 		}
 	};
 
+subtest 'assignment' => sub {
+	require Carp;
+	use warnings;
+	my( $warnings, $trace );
+	local $SIG{__WARN__} = sub { $warnings = $_[0]; $trace = Carp::longmess( @_ ) };
+	tie my $string, $class, 'abcdef';
+	my $new = 'hunter2';
+
+	$string = $new; my $line = __LINE__;
+	like $warnings, qr/\AIgnoring assignment to \N+tie\.t line $line\.$/, 'saw warning with the right line';
+	like $trace, qr/STORE\("<redacted data>", "<redacted data>"\)/, 'the trace has the placeholders';
+	unlike $trace, qr/hunter2/, 'the trace does not show the new value';
+	is tied($string)->to_str_unsafe, 'abcdef', 'the secret does not change';
+	is $new, 'hunter2', 'the source variable does not change';
+
+	undef $warnings;
+	{ no warnings qw(String::Redactable); $string = $new; }
+	ok ! defined $warnings, 'no warnings turns it off';
+	};
+
 subtest 'wrong number of arguments' => sub {
 	require Carp;
 	my $trace;
