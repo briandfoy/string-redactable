@@ -23,34 +23,18 @@ subtest 'sanity' => sub {
 
 subtest 'two' => sub {
 	my( $first_raw, $second_raw ) = qw( abcg 137 );
-	my $first  = $class->new( $first_raw, { key => 'jklo'} );
-	my $second = $class->new( $second_raw, { key => '6781'} );
+	my $first  = $class->new( $first_raw );
+	my $second = $class->new( $second_raw );
 
 	is $first->to_str_unsafe, $first_raw, 'first one roundtrips';
 	is $second->to_str_unsafe, $second_raw, 'second one roundtrips';
 	};
 
-subtest 'short key' => sub {
-	# the last one has as many characters as the key, but more bytes
-	foreach my $secret ( 'abcdefgh', 'abcd', 'guð' ) {
-		undef $warnings;
-		my @result = $class->new( $secret, { key => 'jkl' } );
-		is scalar @result, 0, 'new returns the empty list';
-		like $warnings, qr/\AKey for \S+ is shorter/, 'saw warning about the key';
-		unlike $warnings, qr/\Q$secret/, 'warning does not show the secret';
-		}
-
-	undef $warnings;
-	my $same = $class->new( 'abc', { key => 'jkl' } );
-	is $same->to_str_unsafe, 'abc', 'key of the same length works';
-	ok ! defined $warnings, 'no warning for a key of the same length';
-	};
-
 subtest 'no backtrace' => sub {
 	local $Carp::Verbose = 1;
 	undef $warnings;
-	$class->new( 'hunter2', { key => 'x' } ); my $line = __LINE__;
-	like $warnings, qr/\AKey for \S+ is shorter/, 'saw warning about the key';
+	$class->new( 'hunter2', 'x' ); my $line = __LINE__;
+	like $warnings, qr/\A\S+::new takes exactly one string/, 'saw warning about the arguments';
 	like $warnings, qr/multiple\.t line $line\.$/, 'warning names the line that called new';
 	unlike $warnings, qr/hunter2/, 'warning does not show the secret';
 	};
@@ -61,11 +45,14 @@ subtest 'stack traces from handlers' => sub {
 	local $SIG{__WARN__} = sub { $trace .= Carp::longmess( @_ ) };
 	local $SIG{__DIE__}  = sub { $trace .= Carp::longmess( @_ ) };
 	my %calls = (
-		'short key'      => sub { $class->new( 'hunter2', { key => 'x' } ) },
-		'wide key'       => sub { $class->new( 'hunter2', { key => "\x{1F42A}" x 20 } ) },
 		'surrogate'      => sub { $class->new( "hunter2\x{D800}" ) },
-		'not a hash'     => sub { $class->new( 'abcd', 'hunter2' ) },
-		'extra argument' => sub { $class->new( 'abcd', {}, 'hunter2' ) },
+		'extra string'   => sub { $class->new( 'abcd', 'hunter2' ) },
+		'extra hash'     => sub { $class->new( 'hunter2', { key => 'x' } ) },
+		'no random data' => sub {
+			no warnings qw(redefine);
+			local *Crypt::URandom::urandom = sub { die "No random data\n" };
+			$class->new( 'hunter2' );
+			},
 		'function'       => sub { $class->can('new')->( 'hunter2' ) },
 		);
 	foreach my $name ( sort keys %calls ) {
@@ -76,19 +63,27 @@ subtest 'stack traces from handlers' => sub {
 		unlike $trace, qr/hunter2/, "$name: the trace does not show the secret";
 		}
 
-	my @arguments = ( 'hunter2', { key => 'k' x 20 } );
-	$class->new( @arguments );
-	is $arguments[0], 'hunter2', 'the caller\'s variable does not change';
+	my $secret = 'hunter2';
+	$class->new( $secret );
+	is $secret, 'hunter2', 'the caller\'s variable does not change';
 	};
 
-subtest 'options not a hash reference' => sub {
-	foreach my $opts ( 'hunter2', 1234, undef, [ 'hunter2' ] ) {
+subtest 'wrong number of arguments' => sub {
+	my @calls = (
+		[],
+		[ 'abcd', 'hunter2' ],
+		[ 'abcd', undef ],
+		[ 'abcd', { key => 'hunter2' } ],
+		[ 'abcd', 'hunter2', 1234 ],
+		);
+	foreach my $arguments ( @calls ) {
+		my $label = @$arguments . ' arguments';
 		undef $warnings;
-		my @result = eval { $class->new( 'abcd', $opts ) };
-		is $@, '', 'new does not die';
-		is scalar @result, 0, 'new returns the empty list';
-		like $warnings, qr/\ASecond argument to \S+ is not a hash reference/, 'saw warning about the argument';
-		unlike $warnings, qr/hunter2|abcd|1234/, 'warning does not show the arguments';
+		my @result = eval { $class->new( @$arguments ) };
+		is $@, '', "$label: new does not die";
+		is scalar @result, 0, "$label: new returns the empty list";
+		like $warnings, qr/\A\S+::new takes exactly one string/, "$label: saw warning";
+		unlike $warnings, qr/hunter2|abcd|1234/, "$label: warning does not show the arguments";
 		}
 	};
 
@@ -125,28 +120,14 @@ subtest 'not a plain scalar' => sub {
 		);
 	foreach my $value ( @values ) {
 		my( $label, $thing ) = @$value;
-		my %calls = (
-			Argument => sub { $class->new( $thing ) },
-			Key      => sub { $class->new( 'abcd', { key => $thing } ) },
-			);
-		foreach my $name ( sort keys %calls ) {
-			my @warnings;
-			local $SIG{__WARN__} = sub { push @warnings, @_ };
-			my @result = $calls{$name}->();
-			is scalar @result, 0, "$label as $name: new returns the empty list";
-			is scalar @warnings, 1, "$label as $name: one warning";
-			like $warnings[0], qr/\A$name (?:to|for) \S+ is not a plain scalar/, "$label as $name: saw warning";
-			unlike $warnings[0], qr/hunter2|abcd/, "$label as $name: warning does not show the values";
-			}
+		my @warnings;
+		local $SIG{__WARN__} = sub { push @warnings, @_ };
+		my @result = $class->new( $thing );
+		is scalar @result, 0, "$label: new returns the empty list";
+		is scalar @warnings, 1, "$label: one warning";
+		like $warnings[0], qr/\AArgument to \S+ is not a plain scalar/, "$label: saw warning";
+		unlike $warnings[0], qr/hunter2/, "$label: warning does not show the value";
 		}
-	};
-
-subtest 'numeric key' => sub {
-	local $^W = 1;
-	undef $warnings;
-	my $obj = $class->new( 'abcd', { key => 12345678 } );
-	is $obj->to_str_unsafe, 'abcd', 'numeric key roundtrips';
-	ok ! defined $warnings, 'no warning for a numeric key';
 	};
 
 done_testing();

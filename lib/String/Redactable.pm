@@ -154,7 +154,7 @@ sub _no_comparison () {
 	return;
 	}
 
-=item new( STRING [, HASHREF] )
+=item new( STRING )
 
 Creates an object that hides that string by XOR-ing it with another string that
 is not stored in the object, and is not a package variable.
@@ -166,9 +166,9 @@ it into output where it shouldn't be.
 Call this as a class method. If you call it as a function, or on an object,
 this warns and returns the empty list.
 
-STRING and the key must be plain scalars. If either is a reference, an
-object, or a glob, this warns and returns the empty list. That includes
-objects that act like strings, so turn those into strings yourself.
+STRING must be a plain scalar. If it's a reference, an object, or a glob,
+this warns and returns the empty list. That includes objects that act like
+strings, so turn those into strings yourself.
 
 If STRING is undefined or has zero length, this warns and returns the empty
 list.
@@ -176,14 +176,7 @@ list.
 If STRING has surrogates (U+D800 to U+DFFF), this warns, because UTF-8 can't
 encode them. C<to_str_unsafe> returns U+FFFD in place of each one.
 
-The optional HASHREF can have a C<key> to use instead of a random one. It
-is always used as a string, even if it's a number, and
-must be at least as long as the UTF-8 encoded STRING. If it's shorter, this
-warns and returns the empty list. A longer key may show up at the end of the
-object's internal string, so don't use a key that is itself a secret.
-
-If there's a second argument that isn't a hash reference, or there are
-more than two arguments, this warns and returns the empty list.
+If there isn't exactly one argument, this warns and returns the empty list.
 
 =cut
 
@@ -193,8 +186,7 @@ sub new {
 	# because changing an element changes the caller's variable. This can't
 	# have a signature because it uses @_.
 	my $count = @_;
-	my( $class, $string, $opts ) = @_;
-	$opts = {} if $count < 3;
+	my( $class, $string ) = @_;
 	@_ = ('<redacted data>') x $count;
 
 	if( ref $class or ! UNIVERSAL::isa( $class, __PACKAGE__ ) ) {
@@ -205,8 +197,8 @@ sub new {
 
 	$_[0] = $class; # not a secret, so a stack trace can show it
 
-	if( $count > 3 ) {
-		_warn sprintf "Too many arguments to %s::new", __PACKAGE__;
+	unless( $count == 2 ) {
+		_warn sprintf "%s::new takes exactly one string", __PACKAGE__;
 		return;
 		}
 
@@ -220,31 +212,11 @@ sub new {
 		return;
 		}
 
-	unless( ref $opts eq 'HASH' ) {
-		# don't show the value, because it might be a secret
-		_warn sprintf "Second argument to %s::new is not a hash reference", __PACKAGE__;
-		return;
-		}
-
 	_warn sprintf "Argument to %s::new has surrogates, which will be replaced", __PACKAGE__
 		if $string =~ /[\x{D800}-\x{DFFF}]/;
 
 	my $encoded = Encode::encode( 'UTF-8', $string );
-	my $key = $opts->{'key'} // $new_key->( length $encoded );
-
-	unless( ref \$key eq 'SCALAR' ) {
-		_warn sprintf "Key for %s::new is not a plain scalar", __PACKAGE__;
-		return;
-		}
-
-	# the key must be a string, or ^ does a numeric XOR
-	$key = "$key";
-
-	if( length $key < length $encoded ) {
-		_warn sprintf "Key for %s::new is shorter than the encoded string", __PACKAGE__;
-		return;
-		}
-
+	my $key = $new_key->( length $encoded );
 	my $hidden = ($encoded ^ $key);
 	my $self = bless \$hidden, $class;
 	{ local $SIG{__WARN__} = sub {}; $keys{overload::StrVal($self)} = [ $key, length $encoded ] };
