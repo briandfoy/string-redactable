@@ -46,6 +46,17 @@ subtest 'short key' => sub {
 	ok ! defined $warnings, 'no warning for a key of the same length';
 	};
 
+subtest 'options not a hash reference' => sub {
+	foreach my $opts ( 'hunter2', 1234, undef, [ 'hunter2' ] ) {
+		undef $warnings;
+		my @result = eval { $class->new( 'abcd', $opts ) };
+		is $@, '', 'new does not die';
+		is scalar @result, 0, 'new returns the empty list';
+		like $warnings, qr/\ASecond argument to \S+ is not a hash reference/, 'saw warning about the argument';
+		unlike $warnings, qr/hunter2|abcd|1234/, 'warning does not show the arguments';
+		}
+	};
+
 subtest 'numeric key' => sub {
 	local $^W = 1;
 	undef $warnings;

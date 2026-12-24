@@ -167,11 +167,20 @@ must be at least as long as the UTF-8 encoded STRING. If it's shorter, this
 warns and returns the empty list. A longer key may show up at the end of the
 object's internal string, so don't use a key that is itself a secret.
 
+If there's a second argument that isn't a hash reference, this warns and
+returns the empty list.
+
 =cut
 
 sub new ($class, $string, $opts={}) {
 	unless( length $string ) {
 		carp sprintf "Argument to %s::new is zero length", __PACKAGE__;
+		return;
+		}
+
+	unless( ref $opts eq 'HASH' ) {
+		# don't show the value, because it might be a secret
+		carp sprintf "Second argument to %s::new is not a hash reference", __PACKAGE__;
 		return;
 		}
 
