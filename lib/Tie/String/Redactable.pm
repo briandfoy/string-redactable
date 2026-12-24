@@ -11,12 +11,18 @@ our $VERSION = '1.090';
 # warnings::enabled should look at the user's code, not FETCH
 our @CARP_NOT = qw(String::Redactable);
 
+# Tie::Scalar::new would show the secret in a stack trace. The goto means
+# there's no call to this in the trace either.
+sub new { goto &TIESCALAR }
+
 sub TIESCALAR {
 	# Like String::Redactable::new, replace @_ so a stack trace can't
 	# show the secret. This can't have a signature because it uses @_.
+	# Take references first, because reading a tied argument can warn.
 	my $count = @_;
-	my( $class, $string ) = @_;
+	my( $class, $string ) = \( @_ );
 	@_ = ('<redacted data>') x $count;
+	( $class, $string ) = map { $_ ? $$_ : undef } $class, $string;
 
 	die sprintf "Tying to %s takes exactly one string at %s line %d.\n", __PACKAGE__, (caller)[1,2]
 		unless $count == 2;
@@ -81,6 +87,11 @@ compare anything.
 =head2 Methods
 
 =over 4
+
+=item * new
+
+This does the same thing as C<tie>, but returns the object without tying
+a variable.
 
 =item * to_str_unsafe
 

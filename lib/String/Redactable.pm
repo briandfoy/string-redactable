@@ -190,10 +190,12 @@ sub new {
 	# Replace @_ before anything can warn or die. If the program's handler
 	# adds a stack trace, that would show the secret. Assign to all of @_,
 	# because changing an element changes the caller's variable. This can't
-	# have a signature because it uses @_.
+	# have a signature because it uses @_. Take references first, because
+	# reading a tied argument can warn.
 	my $count = @_;
-	my( $class, $string ) = @_;
+	my( $class, $string ) = \( @_ );
 	@_ = ('<redacted data>') x $count;
+	( $class, $string ) = map { $_ ? $$_ : undef } $class, $string;
 
 	if( ref $class or ! UNIVERSAL::isa( $class, __PACKAGE__ ) ) {
 		# don't show the value, because it might be the secret

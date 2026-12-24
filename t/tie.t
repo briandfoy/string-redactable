@@ -150,4 +150,35 @@ subtest 'wrong number of arguments' => sub {
 		}
 	};
 
+{
+	package Local::Noisy;
+	sub TIESCALAR { bless {}, shift }
+	sub FETCH     { warn "reading a tied variable\n"; 'abcd' }
+}
+
+subtest 'stack traces from handlers' => sub {
+	require Carp;
+	tie my $noisy, 'Local::Noisy';
+	my $trace;
+	local $SIG{__WARN__} = sub { $trace .= Carp::longmess( @_ ) };
+	local $SIG{__DIE__}  = sub { $trace .= Carp::longmess( @_ ) };
+	my %calls = (
+		'tie, tied last'      => sub { tie my $string, $class, 'hunter2', $noisy },
+		'tie, tied first'     => sub { tie my $string, $class, $noisy, 'hunter2' },
+		'new, extra string'   => sub { $class->new( 'hunter2', 'abcd' ) },
+		'new, tied last'      => sub { $class->new( 'hunter2', $noisy ) },
+		'new, no random data' => sub {
+			no warnings qw(redefine);
+			local *Crypt::URandom::urandom = sub { die "No random data\n" };
+			$class->new( 'hunter2' );
+			},
+		);
+	foreach my $name ( sort keys %calls ) {
+		$trace = '';
+		ok ! eval { $calls{$name}->(); 1 }, "$name: dies";
+		like $trace, qr/TIESCALAR\("<redacted data>"/, "$name: the trace has the placeholder";
+		unlike $trace, qr/hunter2/, "$name: the trace does not show the secret";
+		}
+	};
+
 done_testing();

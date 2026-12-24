@@ -39,8 +39,15 @@ subtest 'no backtrace' => sub {
 	unlike $warnings, qr/hunter2/, 'warning does not show the secret';
 	};
 
+{
+	package Local::Noisy;
+	sub TIESCALAR { bless {}, shift }
+	sub FETCH     { warn "reading a tied variable\n"; 'abcd' }
+}
+
 subtest 'stack traces from handlers' => sub {
 	require Carp;
+	tie my $noisy, 'Local::Noisy';
 	my $trace;
 	local $SIG{__WARN__} = sub { $trace .= Carp::longmess( @_ ) };
 	local $SIG{__DIE__}  = sub { $trace .= Carp::longmess( @_ ) };
@@ -53,6 +60,9 @@ subtest 'stack traces from handlers' => sub {
 			local *Crypt::URandom::urandom = sub { die "No random data\n" };
 			$class->new( 'hunter2' );
 			},
+		'tied last'      => sub { $class->new( 'hunter2', $noisy ) },
+		'tied first'     => sub { $class->new( $noisy, 'hunter2' ) },
+		'tied function'  => sub { $class->can('new')->( $noisy, 'hunter2' ) },
 		'function'       => sub { $class->can('new')->( 'hunter2' ) },
 		);
 	foreach my $name ( sort keys %calls ) {
