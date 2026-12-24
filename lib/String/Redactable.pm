@@ -103,6 +103,21 @@ C<$string + 5> dies.
 
 =back
 
+=head2 Regexes and hashing
+
+Comparisons die, but some things only ask for the string, so this module
+can't stop them. They warn you if warnings are enabled, then use the
+placeholder:
+
+	$input =~ /\A\Q$password\E\z/;  # WRONG
+	sha256_hex( $password );        # WRONG
+
+Don't use these to check a password. The placeholder isn't a secret, so
+anyone can get in by typing it. Also, every password has the same hash, so
+one password can match another. Call C<to_str_unsafe> first:
+
+	sha256_hex( $password->to_str_unsafe );
+
 =head2 Warnings
 
 When warnings are enabled, using the object as a string warns you about

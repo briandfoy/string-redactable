@@ -93,6 +93,8 @@ off:
 Reading the string gives you an object that has the placeholder but not
 the secret. Comparing it dies, just like L<String::Redactable/Operators>.
 Call C<to_str_unsafe> on the tied object before you compare anything.
+Regexes and hashing don't die, so see
+L<String::Redactable/Regexes and hashing> before you check a password.
 
 =head2 Methods
 
