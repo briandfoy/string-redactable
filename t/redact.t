@@ -161,6 +161,31 @@ subtest 'Storable' => sub {
 	is $obj->to_str_unsafe, 'abcdef', 'the original still works';
 	};
 
+subtest 'other serializers' => sub {
+	my $obj = $class->new('abcdef');
+	foreach my $method ( qw(FREEZE TO_CBOR _data_printer) ) {
+		is $obj->$method(), '<redacted data>', "$method returns the placeholder";
+		}
+
+	# use the real modules if they are installed
+	my $data = { string => $obj };
+	my %dump = (
+		'CBOR::XS'         => sub { CBOR::XS::encode_cbor($data) },
+		'Cpanel::JSON::XS' => sub { Cpanel::JSON::XS->new->allow_tags->encode($data) },
+		'Data::Printer'    => sub { Data::Printer::np( $data, colored => 0 ) },
+		'JSON::XS'         => sub { JSON::XS->new->allow_tags->encode($data) },
+		'Sereal::Encoder'  => sub { Sereal::Encoder->new( { freeze_callbacks => 1 } )->encode($data) },
+		);
+	foreach my $module ( sort keys %dump ) {
+		SKIP: {
+			skip "$module is not installed", 2 unless eval "require $module; 1";
+			my $dump = $dump{$module}->();
+			like $dump, qr/<redacted data>/, "$module has the placeholder";
+			unlike $dump, qr/abcdef/, "$module does not show the secret";
+			}
+		}
+	};
+
 subtest 'trailing NULs' => sub {
 	foreach my $secret ( "ab\0", "\0\0", "\0ab\0\0" ) {
 		my $label = join ' ', map { sprintf '%02x', ord } split //, $secret;

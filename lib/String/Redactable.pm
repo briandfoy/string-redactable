@@ -67,7 +67,13 @@ C<dclone> die because there is nothing to restore.
 
 =item * JSON modules - this supports C<TO_JSON>, so you get the
 placeholder if you enable C<convert_blessed>. Otherwise, most of them die
-when they see an object.
+when they see an object. With C<allow_tags>, you get a tagged value that has
+the placeholder.
+
+=item * L<CBOR::XS> and L<Data::Printer> - show the placeholder.
+
+=item * L<Sereal> - shows the placeholder if you enable C<freeze_callbacks>.
+Otherwise, it shows the XOR-ed string.
 
 =item * L<YAML::XS> - shows the XOR-ed string.
 
@@ -264,6 +270,26 @@ Redact the string in serializers that respect C<TO_JSON>.
 sub TO_JSON {
 	$_[0]->placeholder;
 	}
+
+=item FREEZE
+
+Redact the string in serializers that use the L<Types::Serialiser>
+protocol, such as L<Sereal> with C<freeze_callbacks>, and L<JSON::XS> with
+C<allow_tags>. There's no C<THAW>, because there is nothing to restore.
+
+=item TO_CBOR
+
+Redact the string in L<CBOR::XS>.
+
+=item _data_printer
+
+Redact the string in L<Data::Printer>.
+
+=cut
+
+sub FREEZE        { $_[0]->placeholder }
+sub TO_CBOR       { $_[0]->placeholder }
+sub _data_printer { $_[0]->placeholder }
 
 =item to_str_unsafe
 
