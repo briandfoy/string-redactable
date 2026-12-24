@@ -84,12 +84,13 @@ my %WriteMakefile = (
 		},
 
 	'PREREQ_PM' => {
-		'Carp'         => '0',
-		'Encode'       => '0',
-		'Tie::Scalar'  => '0',
-		'experimental' => '0',
-		'overload'     => '0',
-		'parent'       => '0',
+		'Carp'           => '0',
+		'Crypt::URandom' => '0',
+		'Encode'         => '0',
+		'Tie::Scalar'    => '0',
+		'experimental'   => '0',
+		'overload'       => '0',
+		'parent'         => '0',
 		},
 
 	'META_MERGE' => {

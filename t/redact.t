@@ -181,6 +181,11 @@ subtest 'long secrets' => sub {
 		}
 	};
 
+subtest 'key does not come from rand' => sub {
+	my @objects = map { srand(137); $class->new('abcdef') } 1 .. 2;
+	isnt ${ $objects[0] }, ${ $objects[1] }, 'the same seed gives different keys';
+	};
+
 subtest 'warning does not show caller arguments' => sub {
 	use warnings;
 	my $all = '';

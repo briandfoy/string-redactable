@@ -6,6 +6,7 @@ use experimental qw(signatures);
 use warnings::register;
 
 use Carp qw(carp);
+use Crypt::URandom ();
 use Encode ();
 
 our $VERSION = '1.089';
@@ -133,8 +134,10 @@ my $new_key = sub ($length) {
 	# The key must be longer than the encoded string. Use whole blocks
 	# of 512 and any byte, so neither the size nor the content of the
 	# stored string gives away the length of the secret.
+	# Don't use rand: the end of the key shows up in the stored string,
+	# and the rest of the key can be worked out from rand's output.
 	my $size = 512 * ( 1 + int( $length / 512 ) );
-	join '', map { chr int rand 256 } 1 .. $size;
+	Crypt::URandom::urandom( $size );
 	};
 
 sub _no_comparison () {
