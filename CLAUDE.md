@@ -42,5 +42,5 @@ accidents; it is not encryption. This file isn't distributed.
   placeholder, which is the same for every object.
 * Using the object as a string warns in the `String::Redactable`
   warnings category. Nothing in that warning may show the secret.
-* `new` carps and returns nothing for a zero-length string.
+* `new` warns and returns nothing for a zero-length string.
 * Objects can't be serialized and restored. That's intentional.
