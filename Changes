@@ -21,8 +21,12 @@
 	"use warnings FATAL => 'all'"
 	* add FREEZE, TO_CBOR, and _data_printer to redact the string in
 	Sereal, CBOR::XS, Data::Printer, and JSON modules with allow_tags
+	* serializers that show the placeholder no longer cause a warning
+	about interpolation
 	* document that regexes and hashing use the placeholder, so they
 	can't check a password
+	* document that new() silently replaces noncharacters and anything
+	above U+10FFFF
 	* Carp is no longer a prerequisite
 
 1.089 2026-12-23T19:12:38Z

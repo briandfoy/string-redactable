@@ -212,6 +212,10 @@ list.
 If STRING has surrogates (U+D800 to U+DFFF), this warns, because UTF-8 can't
 encode them. C<to_str_unsafe> returns U+FFFD in place of each one.
 
+The same thing happens, but without a warning, to noncharacters (such as
+U+FFFE and U+FFFF) and to anything above U+10FFFF. Strings that differ only
+in these characters come back the same.
+
 If there isn't exactly one argument, this warns and returns the empty list.
 
 =cut
