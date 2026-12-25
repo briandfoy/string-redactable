@@ -1,34 +1,36 @@
 # Changes for String::Redactable
 
-1.090 2026-12-25T12:46:23Z
+1.091 2026-12-25T13:07:24Z
+	* SECURITY: using the object as a number dies. Previously, it was 0
+	with no warning, so a check that used int() accepted 0.
+	* new() doesn't create a missing hash or array element that you pass
+	to it
+	* warnings from this module die if you make them fatal, such as with
+	"use warnings FATAL => 'all'"
+	* serializers that show the placeholder no longer cause a warning
+	about interpolation
+	* document that new() silently replaces noncharacters and anything
+	above U+10FFFF
+
+1.090 2026-12-24T22:47:15Z
 	* SECURITY: use Crypt::URandom to make the keys. Previously, they came
 	from rand, and the end of the key shows up in a dump of the object.
 	That was enough to work out the rest of the key and recover the
 	secret. This is a new prerequisite.
 	* SECURITY: all comparisons die. Previously, they were false, so a
 	check such as "die if $password ne $input" accepted any password.
-	* SECURITY: using the object as a number dies. Previously, it was 0
-	with no warning, so a check that used int() accepted 0.
 	* SECURITY: stack traces from a program's own warn or die handler no
 	longer show the secret as an argument to new() or tie
 	* new() takes exactly one plain string as a class method. The key
 	option is gone, and references and objects are not allowed.
 	* new() warns about surrogates, which UTF-8 can't encode
-	* new() doesn't create a missing hash or array element that you pass
-	to it
 	* reading a tied string gives an object that has only the placeholder,
 	so comparing it dies too
 	* assigning to a tied string warns, and still does nothing
-	* warnings from this module die if you make them fatal, such as with
-	"use warnings FATAL => 'all'"
 	* add FREEZE, TO_CBOR, and _data_printer to redact the string in
 	Sereal, CBOR::XS, Data::Printer, and JSON modules with allow_tags
-	* serializers that show the placeholder no longer cause a warning
-	about interpolation
 	* document that regexes and hashing use the placeholder, so they
 	can't check a password
-	* document that new() silently replaces noncharacters and anything
-	above U+10FFFF
 	* Carp is no longer a prerequisite
 
 1.089 2026-12-23T19:12:38Z

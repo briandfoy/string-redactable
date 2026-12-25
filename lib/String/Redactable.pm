@@ -8,7 +8,7 @@ use warnings::register;
 use Crypt::URandom ();
 use Encode ();
 
-our $VERSION = '1.090';
+our $VERSION = '1.091';
 
 =encoding utf8
 

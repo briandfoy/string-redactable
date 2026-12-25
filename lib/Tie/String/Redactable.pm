@@ -6,7 +6,7 @@ use experimental qw(signatures);
 use parent qw(Tie::Scalar);
 use String::Redactable;
 
-our $VERSION = '1.090';
+our $VERSION = '1.091';
 
 # warnings::enabled should look at the user's code, not FETCH
 our @CARP_NOT = qw(String::Redactable);
