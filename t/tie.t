@@ -125,6 +125,20 @@ subtest 'comparisons' => sub {
 		}
 	};
 
+subtest 'missing elements' => sub {
+	my( %hash, @array );
+	my $obj = $class->new( $hash{password} );
+	isa_ok $obj, $class;
+	is $obj->to_str_unsafe, undef, 'there is no string for a missing key';
+	ok ! exists $hash{password}, 'new does not add the key';
+
+	$class->new( $array[3] );
+	is scalar @array, 0, 'new does not extend the array';
+
+	tie my $string, $class, $hash{password};
+	ok ! exists $hash{password}, 'tie does not add the key';
+	};
+
 subtest 'fatal warnings' => sub {
 	use warnings FATAL => 'String::Redactable';
 	tie my $string, $class, 'hunter2';
