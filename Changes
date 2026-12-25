@@ -7,6 +7,8 @@
 	secret. This is a new prerequisite.
 	* SECURITY: all comparisons die. Previously, they were false, so a
 	check such as "die if $password ne $input" accepted any password.
+	* SECURITY: using the object as a number dies. Previously, it was 0
+	with no warning, so a check that used int() accepted 0.
 	* SECURITY: stack traces from a program's own warn or die handler no
 	longer show the secret as an argument to new() or tie
 	* new() takes exactly one plain string as a class method. The key
