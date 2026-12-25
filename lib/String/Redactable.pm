@@ -227,7 +227,10 @@ sub new {
 	# have a signature because it uses @_. Take references first, because
 	# reading a tied argument can warn.
 	my $count = @_;
-	my( $class, $string ) = \( @_ );
+	# A reference to a missing hash or array element creates it, so don't take
+	# one for undef. Reading a tied argument here could show it in a trace.
+	my $undef = $count == 2 && ! tied $_[1] && ! defined $_[1];
+	my( $class, $string ) = $undef ? \( $_[0] ) : \( @_ );
 	@_ = ('<redacted data>') x $count;
 	( $class, $string ) = map { $_ ? $$_ : undef } $class, $string;
 

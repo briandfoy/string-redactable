@@ -14,6 +14,8 @@
 	* new() takes exactly one plain string as a class method. The key
 	option is gone, and references and objects are not allowed.
 	* new() warns about surrogates, which UTF-8 can't encode
+	* new() doesn't create a missing hash or array element that you pass
+	to it
 	* reading a tied string gives an object that has only the placeholder,
 	so comparing it dies too
 	* assigning to a tied string warns, and still does nothing
