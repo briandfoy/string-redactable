@@ -248,6 +248,28 @@ subtest 'other serializers' => sub {
 		}
 	};
 
+subtest 'serializer hooks do not warn' => sub {
+	use warnings;
+	require JSON;
+	my $obj = $class->new('abcdef');
+	my %hooks = (
+		'JSON' => sub { JSON->new->convert_blessed->allow_nonref->encode($obj) },
+		map { my $hook = $_; $hook => sub { $obj->$hook(0) } }
+			qw(STORABLE_freeze TO_JSON FREEZE TO_CBOR _data_printer)
+		);
+	foreach my $name ( sort keys %hooks ) {
+		undef $warnings;
+		like $hooks{$name}->(), qr/\A"?<redacted data>"?\z/, "$name gives the placeholder";
+		ok ! defined $warnings, "$name does not warn" or diag $warnings;
+		}
+
+	use warnings FATAL => 'all';
+	foreach my $hook ( qw(STORABLE_freeze TO_JSON FREEZE TO_CBOR _data_printer) ) {
+		is eval { $obj->$hook(0) }, '<redacted data>', "$hook does not die for fatal warnings";
+		}
+	like eval { JSON->new->convert_blessed->encode([$obj]) }, qr/<redacted data>/, 'JSON does not die for fatal warnings';
+	};
+
 subtest 'trailing NULs' => sub {
 	foreach my $secret ( "ab\0", "\0\0", "\0ab\0\0" ) {
 		my $label = join ' ', map { sprintf '%02x', ord } split //, $secret;

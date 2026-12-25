@@ -289,8 +289,9 @@ Redact strings used in L<Storable>.
 
 =cut
 
+# These hooks redact on purpose, so they don't call placeholder, which warns.
 sub STORABLE_freeze ($self, $cloning) {
-	$self->placeholder;
+	'<redacted data>';
 	}
 
 =item TO_JSON
@@ -300,7 +301,7 @@ Redact the string in serializers that respect C<TO_JSON>.
 =cut
 
 sub TO_JSON {
-	$_[0]->placeholder;
+	'<redacted data>';
 	}
 
 =item FREEZE
@@ -319,9 +320,9 @@ Redact the string in L<Data::Printer>.
 
 =cut
 
-sub FREEZE        { $_[0]->placeholder }
-sub TO_CBOR       { $_[0]->placeholder }
-sub _data_printer { $_[0]->placeholder }
+sub FREEZE        { '<redacted data>' }
+sub TO_CBOR       { '<redacted data>' }
+sub _data_printer { '<redacted data>' }
 
 =item to_str_unsafe
 
