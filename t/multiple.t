@@ -176,12 +176,12 @@ subtest 'missing elements' => sub {
 
 subtest 'tied argument' => sub {
 	require Carp;
-	package Local::Noisy {
+	package Local::NoisyValue {
 		sub TIESCALAR { my $value = $_[1]; bless \$value, $_[0] }
 		sub FETCH     { warn "reading\n"; ${ $_[0] } }
 		}
 
-	tie my $secret, 'Local::Noisy', 'hunter2';
+	tie my $secret, 'Local::NoisyValue', 'hunter2';
 	my $traces = '';
 	local $SIG{__WARN__} = sub { };
 	my $before = "$secret"; # perl keeps this value, so a trace can show it
