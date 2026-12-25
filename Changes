@@ -1,6 +1,6 @@
 # Changes for String::Redactable
 
-1.090 2026-12-24T22:47:15Z
+1.090 2026-12-25T12:46:23Z
 	* SECURITY: use Crypt::URandom to make the keys. Previously, they came
 	from rand, and the end of the key shows up in a dump of the object.
 	That was enough to work out the rest of the key and recover the
