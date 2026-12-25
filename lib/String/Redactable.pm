@@ -111,6 +111,9 @@ placeholder:
 
 	$input =~ /\A\Q$password\E\z/;  # WRONG
 	sha256_hex( $password );        # WRONG
+	lc $input eq lc $password;      # WRONG
+	"$input" eq "$password";        # WRONG
+	$valid{$password};              # WRONG
 
 Don't use these to check a password. The placeholder isn't a secret, so
 anyone can get in by typing it. Also, every password has the same hash, so
@@ -124,6 +127,11 @@ When warnings are enabled, using the object as a string warns you about
 it. To turn that off:
 
 	no warnings qw(String::Redactable);
+
+To die instead, which catches mistakes such as those in
+L</Regexes and hashing>, make the warnings fatal:
+
+	use warnings FATAL => qw(String::Redactable);
 
 =head2 Methods
 
@@ -166,7 +174,11 @@ sub _at_caller ($message) {
 	"$message at $file line $line.\n";
 	}
 
-sub _warn ($message) { warn _at_caller( $message ) }
+sub _warn ($message) {
+	my $text = _at_caller( $message );
+	die $text if warnings::fatal_enabled(); # plain warn ignores FATAL
+	warn $text;
+	}
 
 # Any return value would be the wrong one for some login check, so die.
 sub _no_comparison {

@@ -125,6 +125,15 @@ subtest 'comparisons' => sub {
 		}
 	};
 
+subtest 'fatal warnings' => sub {
+	use warnings FATAL => 'String::Redactable';
+	tie my $string, $class, 'hunter2';
+	ok ! eval { my $copy = "x$string"; 1 }, 'interpolation dies';
+	like $@, qr/\APossible unintended interpolation\N+tie\.t line \d+\.$/, 'interpolation error says why and where';
+	ok ! eval { $string = 'new'; 1 }, 'assignment dies';
+	like $@, qr/\AIgnoring assignment\N+tie\.t line \d+\.$/, 'assignment error says why and where';
+	};
+
 subtest 'value from reading' => sub {
 	tie my $string, $class, 'hunter2';
 	my $copy = $string;

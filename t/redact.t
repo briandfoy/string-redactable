@@ -5,6 +5,8 @@ use open qw(:std :utf8);
 use Test::More;
 use Data::Dumper;
 
+use String::Redactable; # for its warnings category
+
 my $class = require './Makefile.PL';
 
 my $warnings;
@@ -155,6 +157,36 @@ subtest 'numbers' => sub {
 	ok ! eval { my $sum = $obj + 5; 1 }, 'addition dies';
 	unlike $@, qr/4711/, 'addition error does not show the secret';
 	ok $obj ? 1 : 0, 'the object is still true';
+	};
+
+subtest 'fatal warnings' => sub {
+	my $obj = $class->new('hunter2');
+	my $re = qr/\APossible unintended interpolation\N+redact\.t line \d+\.$/;
+	{
+	use warnings FATAL => 'String::Redactable';
+	my %uses = (
+		'interpolation' => sub { "x$obj" },
+		'regex'         => sub { 'x' =~ /\Q$obj/ },
+		'lc'            => sub { lc $obj },
+		'hash key'      => sub { my %hash = ( $obj => 1 ) },
+		);
+	foreach my $name ( sort keys %uses ) {
+		ok ! eval { $uses{$name}->(); 1 }, "$name dies";
+		like $@, $re, "$name error says why and where";
+		}
+
+	ok ! eval { $class->new(''); 1 }, 'new with an empty string dies';
+	like $@, qr/is zero length/, 'new error says why';
+	}
+
+	{
+	use warnings FATAL => 'all';
+	ok ! eval { my $string = "x$obj"; 1 }, 'interpolation dies for FATAL all';
+	like $@, $re, 'error says why and where';
+
+	no warnings 'String::Redactable';
+	is eval { "x$obj" }, 'x<redacted data>', 'no warnings turns it off';
+	}
 	};
 
 subtest 'no key' => sub {

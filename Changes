@@ -17,6 +17,8 @@
 	* reading a tied string gives an object that has only the placeholder,
 	so comparing it dies too
 	* assigning to a tied string warns, and still does nothing
+	* warnings from this module die if you make them fatal, such as with
+	"use warnings FATAL => 'all'"
 	* add FREEZE, TO_CBOR, and _data_printer to redact the string in
 	Sereal, CBOR::XS, Data::Printer, and JSON modules with allow_tags
 	* document that regexes and hashing use the placeholder, so they
