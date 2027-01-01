@@ -1,6 +1,6 @@
 # Changes for String::Redactable
 
-1.091 2026-12-25T13:07:24Z
+1.091 2027-01-01T20:12:20Z
 	* SECURITY: using the object as a number dies. Previously, it was 0
 	with no warning, so a check that used int() accepted 0.
 	* new() doesn't create a missing hash or array element that you pass
